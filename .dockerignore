@@ -43,3 +43,7 @@
 !intermediate_v4/
 !intermediate_v4/**
 intermediate_v4/__pycache__/
+
+!beginner_v4/
+!beginner_v4/**
+beginner_v4/__pycache__/

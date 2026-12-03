@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/sonmal-itgi/sonmalitgi-AI-Level-1",
+  "commit": "8d7b9f3f5dcba40febabec219db448e3bda32da4",
+  "original_sha256": {
+    "models/v9_medium_mirror/lstm_1to12_v9_medium_mirror.keras": "80edd80743c65c91b5070864faf4839a1eba3fb7aab112e2fd1f073f426e48b8",
+    "models/v9_medium_mirror/normalization.npz": "8949dba653642bb0c256ec97e57eea5a1d8a8615dc3a7c30e720cde66a7a3e05",
+    "feedback/v4/feedback_engine.py": "2ad148dea73c8cf51fe6b177df5909cb1779818c3b5e1cec8184f78e6e3879fc",
+    "feedback/v4/geometry.py": "02ce65cb458d9e739e4c2b52a8fd067a1953b988f62ce8eadc4976c6be552162",
+    "feedback/v4/reference_profiles.json": "0aec06d94253c3c1235cf0d4b9e3d296f3d3b12c5d9bdfe0827e36f4c1d3a8db"
+  },
+  "converted_weights_sha256": "9481d714ce7d1523fe1af08fbe2644ea37e0b1393e1e3475700086bdf8ae19de",
+  "conversion": "Keras i,f,c,o kernels transposed into PyTorch i,f,g,o; BN running statistics preserved; dropout disabled for inference; no retraining",
+  "parity": {
+    "cases": 6,
+    "seed": 27,
+    "shape": [
+      6,
+      64,
+      128
+    ],
+    "max_absolute_probability_difference": 2.384185791015625e-07,
+    "same_argmax": true
+  }
+}

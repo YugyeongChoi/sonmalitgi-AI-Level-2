@@ -7,7 +7,7 @@ LEGACY_COUNTS = {"pose": 33, "face": 478, "left_hand": 21, "right_hand": 21}
 
 def decode_landmarks(message, previous_timestamp=-1):
     schema = message.get("schema")
-    if message.get("type") != "landmarks" or schema not in (SCHEMA, "mediapipe-hands-v1", "mediapipe-body-hands-v1"):
+    if message.get("type") != "landmarks" or schema not in (SCHEMA, "mediapipe-hands-v1", "mediapipe-body-hands-v1", "mediapipe-hands-mirror-v1"):
         raise ValueError("Unknown landmark schema")
     timestamp = message.get("timestamp_ms")
     def finite(value):

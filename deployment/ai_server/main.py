@@ -25,6 +25,10 @@ ORIGINS = set(os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0
 
 @asynccontextmanager
 async def lifespan(app):
+    app.state.beginner_model = None
+    if os.getenv('BEGINNER_ENABLED') == '1':
+        from beginner_v4.runtime import BeginnerModel
+        app.state.beginner_model = BeginnerModel()
     app.state.model = load_model()
     app.state.word_model = load_word_model()
     app.state.unit5_model = None
@@ -45,6 +49,9 @@ app = FastAPI(lifespan=lifespan)
 def health():
     return {"status": "ok", "model_mode": app.state.model.mode,
             "word_model_mode": app.state.word_model.mode,
+            "beginner_model_mode": getattr(app.state.beginner_model, 'mode', None),
+            "beginner_source_revision": '8d7b9f3f5dcba40febabec219db448e3bda32da4',
+            "beginner_supported_ids": getattr(app.state.beginner_model, 'supported_ids', []),
             "word_input_schema": getattr(app.state.word_model,"input_schema",None),
             "word_source_revision": "7ad3178e11f955205f0b9937660d625904dafab6",
             "unit5_supported_ids": sorted(getattr(app.state.unit5_model, "supported_ids", [])),
@@ -341,3 +348,8 @@ async def recognize(ws: WebSocket):
                 await ws.close()
             except RuntimeError:
                 pass
+
+@app.websocket("/ws/v1/beginner/evaluate")
+async def beginner_evaluate(ws: WebSocket):
+    from .beginner import evaluate_beginner
+    await evaluate_beginner(ws, app, ORIGINS)

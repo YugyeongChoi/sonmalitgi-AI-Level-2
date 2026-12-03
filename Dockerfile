@@ -16,6 +16,8 @@ ENV UNIT5_CHECKPOINT=/app/models/unit5.pt
 ENV WORD_MODEL_ADAPTER=web_adapter:create_model HANDS_WORD_CHECKPOINT=/app/models/best.pt
 COPY intermediate_v4 intermediate_v4
 ENV WORD_MODEL_ADAPTER=intermediate_v4.adapter:create_model INTERMEDIATE_CHECKPOINT=/app/intermediate_v4/best.pt
+COPY beginner_v4 beginner_v4
+ENV BEGINNER_ENABLED=1
 RUN useradd --uid 10001 --create-home app
 USER app
 EXPOSE 8080

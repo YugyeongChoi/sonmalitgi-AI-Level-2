@@ -51,3 +51,48 @@ def test_beginner_ws_requires_mirror_and_reports_feedback(monkeypatch):
         with client.websocket_connect('/ws/v1/beginner/evaluate',headers={'origin':'http://localhost:5173'}) as ws:
             ws.send_json(dict(type='start',input_mode='landmarks',attempt_id=str(uuid.uuid4()),target_id='FS0822'))
             assert ws.receive_json()['code']=='UNSUPPORTED_TARGET'
+
+import pytest
+
+@pytest.mark.parametrize('score,predicted,passes',[
+    (.85,IDS[0],True),(.849,IDS[0],False),(.8,IDS[0],False),(.99,IDS[1],False),
+])
+def test_beginner_threshold_and_target_over_websocket(monkeypatch,score,predicted,passes):
+    from fastapi.testclient import TestClient
+    from ai_server.main import app
+    class FakeModel:
+        mode='beginner-policy-test'
+        supported_ids=IDS
+        def analyze(self,frames,target):
+            return predicted,score,True,{'status':'within_reference','feedback':[]}
+    with TestClient(app) as client:
+        app.state.beginner_model=FakeModel()
+        with client.websocket_connect('/ws/v1/beginner/evaluate',headers={'origin':'http://localhost:5173'}) as ws:
+            ws.send_json(dict(type='start',input_mode='landmarks',attempt_id=str(uuid.uuid4()),target_id=IDS[0]))
+            ready=ws.receive_json()
+            assert ready['confidence_threshold']==.85 and ready['stable_required']==3
+            counts=[]
+            for i in range(1,13):
+                ws.send_json(frame(i))
+                msg=ws.receive_json()
+                if msg['type']=='prediction':
+                    counts.append(msg['stable_count'])
+                    if msg['result']=='PASS':
+                        assert passes and i==12
+                        assert ws.receive_json()['type']=='final'
+                        break
+                    msg=ws.receive_json()
+                assert msg['type']=='ack'
+            assert counts==([1,2,3] if passes else [0,0,0])
+            if not passes:
+                ws.send_json({'type':'stop'})
+                assert ws.receive_json()['result']!='PASS'
+
+def test_beginner_low_score_resets_three_consecutive_predictions():
+    from ai_server.beginner import BEGINNER_THRESHOLD,BEGINNER_STABLE_COUNT
+    from ai_server.evaluation import Evaluator
+    from ai_server.model import Prediction
+    judge=Evaluator(IDS[0],threshold=BEGINNER_THRESHOLD,stable=BEGINNER_STABLE_COUNT,require_calibrated=False)
+    results=[judge.update(Prediction(IDS[0],s,True)) for s in [.86,.84,.85,.85,.85]]
+    assert [r['stable_count'] for r in results]==[1,0,1,2,3]
+    assert [r['result']=='PASS' for r in results]==[False,False,False,False,True]

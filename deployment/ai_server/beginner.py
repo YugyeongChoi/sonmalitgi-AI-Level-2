@@ -10,6 +10,9 @@ from .landmarks import decode_landmarks
 from .evaluation import Evaluator
 from .model import Prediction
 
+BEGINNER_THRESHOLD = .85
+BEGINNER_STABLE_COUNT = 3
+
 async def evaluate_beginner(ws, app, origins):
     if ws.headers.get('origin') not in origins:
         await ws.close(code=1008); return
@@ -23,11 +26,11 @@ async def evaluate_beginner(ws, app, origins):
         target=config['target_id']
         if model is None or target not in model.supported_ids:
             await ws.send_json({'type':'error','code':'UNSUPPORTED_TARGET','message':'초급 모델은 숫자 1~12를 지원합니다. 인원 수 표현은 지원하지 않습니다.'}); return
-        judge=Evaluator(target,threshold=.9,stable=3,require_calibrated=False)
+        judge=Evaluator(target,threshold=BEGINNER_THRESHOLD,stable=BEGINNER_STABLE_COUNT,require_calibrated=False)
         frames=deque(maxlen=48)
         count=0; timestamp=-1; began=time.monotonic()
         latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,feedback='오른손 전체가 보이도록 숫자를 표현해 주세요.')
-        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
+        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,confidence_threshold=BEGINNER_THRESHOLD,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
         while True:
             raw=await asyncio.wait_for(ws.receive_text(),10)
             if len(raw.encode())>150000: raise ValueError('too large')
@@ -40,7 +43,7 @@ async def evaluate_beginner(ws, app, origins):
             # 손이 사라지거나 촬영이 끊기면 이전 동작/교정 결과를 재사용하지 않는다.
             if not frame['right_hand'] or (frames and timestamp-frames[-1]['timestamp_ms']>500):
                 frames.clear(); judge.history.clear()
-                latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,stable_count=0,stable_required=3,
+                latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,stable_count=0,stable_required=BEGINNER_STABLE_COUNT,
                             feedback='오른손 전체가 카메라에 보이도록 해 주세요.',posture=None)
                 await ws.send_json(dict(type='prediction',attempt_id=attempt_id,target_id=target,model_mode=model.mode,**latest))
             frames.append(frame); count+=1

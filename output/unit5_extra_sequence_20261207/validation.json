@@ -1,0 +1,644 @@
+{
+  "correct_passes": 26,
+  "correct_attempts": 30,
+  "wrong_passes": 0,
+  "wrong_attempts": 60,
+  "by_target": {
+    "SEN0012": 9,
+    "SEN0013": 7,
+    "SEN0017": 10
+  },
+  "final_test_opened": false,
+  "results": [
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_D",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_D",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_D",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_F",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_F",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_F",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_L",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_L",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_L",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_R",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_R",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_R",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_U",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_U",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL13_U",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_D",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_D",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_D",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_F",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_F",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_F",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_L",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_L",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_L",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_R",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_R",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_R",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_U",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_U",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL13_U",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_D",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_D",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_D",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_F",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_F",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_F",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_L",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_L",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_L",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_R",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_R",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_R",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_U",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_U",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL13_U",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_D",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_D",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_D",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_F",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_F",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_F",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_L",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_L",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_L",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_R",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_R",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_R",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_U",
+      "expected": "SEN0012",
+      "target": "SEN0012",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_U",
+      "expected": "SEN0012",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0012_REAL17_U",
+      "expected": "SEN0012",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_D",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_D",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_D",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_F",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_F",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_F",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_L",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_L",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_L",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_R",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_R",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_R",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_U",
+      "expected": "SEN0013",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_U",
+      "expected": "SEN0013",
+      "target": "SEN0013",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0013_REAL17_U",
+      "expected": "SEN0013",
+      "target": "SEN0017",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_D",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_D",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_D",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_F",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_F",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_F",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_L",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_L",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_L",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_R",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_R",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_R",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_U",
+      "expected": "SEN0017",
+      "target": "SEN0012",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_U",
+      "expected": "SEN0017",
+      "target": "SEN0013",
+      "passed": false,
+      "first_recognized": false
+    },
+    {
+      "clip": "NIA_SL_SEN0017_REAL17_U",
+      "expected": "SEN0017",
+      "target": "SEN0017",
+      "passed": true,
+      "first_recognized": true
+    }
+  ]
+}

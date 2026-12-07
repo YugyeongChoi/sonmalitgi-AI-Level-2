@@ -12,6 +12,8 @@ COPY unit5.pt models/unit5.pt
 LABEL app.sonmalitgi.unit5.word-training-signers="REAL01-REAL12;custom-driving-v1"
 COPY unit5_words.pt models/unit5_words.pt
 ENV UNIT5_WORD_CHECKPOINT=/app/models/unit5_words.pt
+COPY unit5_extra_words.pt models/unit5_extra_words.pt
+ENV UNIT5_EXTRA_WORD_CHECKPOINT=/app/models/unit5_extra_words.pt
 ENV UNIT5_CHECKPOINT=/app/models/unit5.pt
 ENV WORD_MODEL_ADAPTER=web_adapter:create_model HANDS_WORD_CHECKPOINT=/app/models/best.pt
 COPY intermediate_v4 intermediate_v4

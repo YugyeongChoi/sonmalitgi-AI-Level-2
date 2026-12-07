@@ -1,7 +1,18 @@
 from .fist_gate import driving_fists_visible, driving_motion_visible
 from .evaluation import Evaluator
 
-SEQUENCES = {"SEN0009": ("운전", "천천히"), "SEN0011": ("운전", "빨리")}
+DRIVING_SEQUENCES = {"SEN0009": ("운전", "천천히"), "SEN0011": ("운전", "빨리")}
+EXTRA_SEQUENCES = {"SEN0012": ("가다", "빨리"), "SEN0013": ("시간", "급하다"),
+                   "SEN0017": ("약속", "늦다")}
+SEQUENCES = {**DRIVING_SEQUENCES, **EXTRA_SEQUENCES}
+
+
+def sequence_model(state, target):
+    """A sentence is sequential only when its model supports both real word labels."""
+    slot = "unit5_words" if target in DRIVING_SEQUENCES else "unit5_extra_words"
+    model = getattr(state, slot, None)
+    words = SEQUENCES.get(target)
+    return model if words and model is not None and set(words) <= set(model.supported_ids) else None
 
 
 class WordSequence:
@@ -20,14 +31,14 @@ class WordSequence:
         return 12 if self.stage else 8
 
     def update(self, prediction, frames):
-        if self.stage == 0 and not driving_fists_visible(frames):
+        if self.stage == 0 and self.first == "운전" and not driving_fists_visible(frames):
             self.judge.history.clear()
             return dict(result="RETRY", predicted_id=prediction.predicted_id,
                         confidence=prediction.confidence, recognized_words=[],
                         stable_count=0, stable_required=self.judge.history.maxlen,
                         stable_target=self.first,
                         feedback="운전은 두 손을 주먹 모양으로 표현해 주세요. 손가락을 굽히고 양손이 잘 보이도록 해 주세요.")
-        if self.stage == 0 and not driving_motion_visible(frames):
+        if self.stage == 0 and self.first == "운전" and not driving_motion_visible(frames):
             self.judge.history.clear()
             return dict(result="RETRY", predicted_id=prediction.predicted_id,
                         confidence=prediction.confidence, recognized_words=[],
@@ -48,7 +59,7 @@ class WordSequence:
             return dict(result, result="RETRY", recognized_words=[self.first],
                         stable_count=0, stable_required=self.judge.history.maxlen,
                         stable_target=self.second,
-                        feedback=f"운전을 인식했어요. 이어서 ‘{self.second}’를 표현해 주세요.")
+                        feedback=f"‘{self.first}’를 인식했어요. 이어서 ‘{self.second}’를 표현해 주세요.")
         expected = self.second if self.stage else self.first
         if result["result"] != "CAPTURE_ERROR":
             result.update(result="RETRY", feedback=f"‘{expected}’를 표현해 주세요.")

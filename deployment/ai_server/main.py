@@ -1,5 +1,5 @@
 from .metrics import AttemptMetrics
-from .sequence import SEQUENCES, WordSequence
+from .sequence import SEQUENCES, WordSequence, sequence_model
 import asyncio
 from collections import deque
 from contextlib import asynccontextmanager
@@ -39,6 +39,10 @@ async def lifespan(app):
     if checkpoint := os.getenv("UNIT5_WORD_CHECKPOINT"):
         from web_adapter import HandsWordAdapter
         app.state.unit5_words = HandsWordAdapter(checkpoint)
+    app.state.unit5_extra_words = None
+    if checkpoint := os.getenv("UNIT5_EXTRA_WORD_CHECKPOINT"):
+        from web_adapter import HandsWordAdapter
+        app.state.unit5_extra_words = HandsWordAdapter(checkpoint)
     # Serialize inference for adapters that are not thread-safe.
     app.state.model_lock = asyncio.Lock()
     yield
@@ -55,7 +59,7 @@ def health():
             "word_input_schema": getattr(app.state.word_model,"input_schema",None),
             "word_source_revision": "7ad3178e11f955205f0b9937660d625904dafab6",
             "unit5_supported_ids": sorted(getattr(app.state.unit5_model, "supported_ids", [])),
-            "unit5_sequence_ids": sorted(SEQUENCES) if app.state.unit5_words else [],
+            "unit5_sequence_ids": sorted(t for t in SEQUENCES if sequence_model(app.state, t) is not None),
             "word_supported_ids": sorted(getattr(app.state.word_model, "supported_ids", []))}
 
 def decode_frame(data: bytes):
@@ -112,10 +116,15 @@ async def evaluate(ws: WebSocket):
                 await ws.send_json({"type": "error", "code": "UNSUPPORTED_TARGET",
                                     "message": "이 표현은 현재 중급 모델의 지원 단어에 포함되지 않습니다."})
                 return
-        sequence = (WordSequence(target)
-                    if sentence_session and target in SEQUENCES and app.state.unit5_words else None)
+        word_sequence_model = sequence_model(app.state, target) if sentence_session else None
+        # Never silently use a whole-sentence classification for a configured sequence.
+        if sentence_session and target in SEQUENCES and word_sequence_model is None:
+            await ws.send_json({"type": "error", "code": "MODEL_NOT_READY",
+                                "message": "단어 순서 평가 모델을 준비 중입니다. 잠시 후 다시 시도해 주세요."})
+            return
+        sequence = WordSequence(target) if word_sequence_model is not None else None
         if sequence:
-            model = app.state.unit5_words
+            model = word_sequence_model
         predict = getattr(model, "predict_landmarks", None) if input_mode == "landmarks" else model.predict
         if not callable(predict):
             await ws.send_json({"type": "error", "message": "서버 모델이 랜드마크 입력을 지원하지 않습니다. predict_landmarks 어댑터를 연결해 주세요."})
@@ -173,6 +182,7 @@ async def evaluate(ws: WebSocket):
         await ws.send_json(dict(type="ready", attempt_id=attempt_id,
                                 model_mode="unit5-experimental-v1" if sentence_session else model.mode,
                                 input_mode=input_mode, fps=8, window=min_frames, stride=stride,
+                                sequence_words=list(SEQUENCES[target]) if sequence else [],
                                 server_revision=os.getenv("RAILWAY_GIT_COMMIT_SHA", "local")))
         while True:
             event = await receive()

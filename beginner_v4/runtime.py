@@ -41,6 +41,7 @@ class NumberNetwork(nn.Module):
 class BeginnerModel:
     mode='beginner-v9-feedback-v4'
     supported_ids=IDS
+    input_schema='mediapipe-hands-mirror-v1'
     def __init__(self):
         self.network=NumberNetwork()
         self.feedback_engine=FeedbackEngine()
@@ -61,18 +62,30 @@ class BeginnerModel:
                     raw[i,mask]=1
         return raw
 
-    def analyze(self,frames,target):
-        raw=self.raw_frames(frames)
+    def _predict_raw(self,raw):
         valid=int(np.count_nonzero(raw[:,127]))
         capture_ok=bool(len(raw) >= 8 and raw[-1,127] and valid>=8 and valid/len(raw)>=.8)
-        posture=self.feedback_engine.analyze(raw[-8:],IDS.index(target)+1)
         if not capture_ok:
-            return None,0.,False,{'status':'insufficient_landmarks','feedback':['오른손 전체가 카메라에 보이도록 해 주세요.']}
+            return None,0.,False,'오른손 전체가 카메라에 보이도록 해 주세요.'
         x,_,_=preprocess_video(raw,self.mean,self.std,crop_mask=RIGHT_MASK)
         if not np.any(x[:,:,127]>.5):
-            return None,0.,False,{'status':'insufficient_landmarks','feedback':['손가락 관절이 잘 보이도록 위치를 조정해 주세요.']}
+            return None,0.,False,'손가락 관절이 잘 보이도록 위치를 조정해 주세요.'
         with torch.inference_mode():
             probabilities=self.network(torch.from_numpy(x)).numpy().mean(axis=0)
         if not np.isfinite(probabilities).all(): raise ValueError('Invalid beginner prediction')
         idx=int(np.argmax(probabilities))
-        return IDS[idx],float(probabilities[idx]),True,posture
+        return IDS[idx],float(probabilities[idx]),True,''
+
+    def predict_landmarks(self,frames):
+        # 사전은 목표 숫자나 자세 교정 기준을 지정하지 않고 분류만 수행한다.
+        from ai_server.model import Prediction
+        predicted,score,capture,diagnostic=self._predict_raw(self.raw_frames(frames))
+        return Prediction(predicted,score,capture,False,diagnostic)
+
+    def analyze(self,frames,target):
+        raw=self.raw_frames(frames)
+        posture=self.feedback_engine.analyze(raw[-8:],IDS.index(target)+1)
+        predicted,score,capture,diagnostic=self._predict_raw(raw)
+        if not capture:
+            posture={'status':'insufficient_landmarks','feedback':[diagnostic]}
+        return predicted,score,capture,posture

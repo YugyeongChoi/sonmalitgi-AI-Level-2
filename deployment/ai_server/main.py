@@ -291,18 +291,21 @@ async def recognize(ws: WebSocket):
         if not isinstance(config, dict) or config.get("type") != "start":
             raise ValueError("Start required")
         scope = config.get("scope", "intermediate")
-        if scope not in ("intermediate", "unit5"):
+        if scope not in ("beginner", "intermediate", "advanced", "unit5"):
             raise ValueError("Unknown scope")
-        model = app.state.word_model if scope == "intermediate" else app.state.unit5_words
+        model = (app.state.beginner_model if scope == "beginner" else
+                 app.state.word_model if scope == "intermediate" else app.state.unit5_words)
         if model is None or model.mode == "demo":
-            await ws.send_json(dict(type="error", message="이 범위의 단어 모델을 준비 중입니다."))
+            await ws.send_json(dict(type="error", code="MODEL_NOT_READY", message="이 범위의 인식 모델을 준비 중입니다."))
             return
         supported = list(model.supported_ids)
-        state = RecognitionState(supported)
-        frames = deque(maxlen=16 if scope == "intermediate" else 12)
+        state = RecognitionState(supported, threshold=.85 if scope == "beginner" else .8)
+        frames = deque(maxlen=48 if scope == "beginner" else 16 if scope == "intermediate" else 12)
         minimum = 16 if scope == "intermediate" else 8
         count, previous = 0, -1
-        await ws.send_json(dict(type="ready", supported_ids=supported, scope=scope))
+        await ws.send_json(dict(type="ready", supported_ids=supported, scope=scope,
+                                input_schema=getattr(model,"input_schema","mediapipe-hands-v1"),
+                                model_mode=model.mode, server_revision=os.getenv("RAILWAY_GIT_COMMIT_SHA","local")))
         began = time.monotonic()
         while time.monotonic() - began < 120:
             raw = await asyncio.wait_for(ws.receive_text(), timeout=15)
@@ -317,12 +320,15 @@ async def recognize(ws: WebSocket):
                 raise ValueError("Hands schema required")
             frame = decode_landmarks(message, previous)
             previous = frame["timestamp_ms"]
-            if not frame["left_hand"] and not frame["right_hand"]:
+            if frames and frame["timestamp_ms"]-frames[-1]["timestamp_ms"]>500:
+                frames.clear(); state.reset(); count=0
+            if (not frame["right_hand"] if scope == "beginner" else
+                    not frame["left_hand"] and not frame["right_hand"]):
                 frames.clear()
                 state.reset()
                 count = 0
                 await ws.send_json(dict(type="prediction", predicted_id=None, confidence=0,
-                                        stable=False, message="양손을 카메라에 보여 주세요."))
+                                        stable=False, message="오른손을 카메라에 보여 주세요." if scope == "beginner" else "손을 카메라에 보여 주세요."))
             else:
                 frames.append(frame)
                 count += 1

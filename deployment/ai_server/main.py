@@ -1,5 +1,5 @@
 from .metrics import AttemptMetrics
-from .sequence import SEQUENCES, WordSequence, sequence_model
+from .sequence import SEQUENCES, RepeatedWordSequence, sequence_model
 import asyncio
 from collections import deque
 from contextlib import asynccontextmanager
@@ -122,7 +122,7 @@ async def evaluate(ws: WebSocket):
             await ws.send_json({"type": "error", "code": "MODEL_NOT_READY",
                                 "message": "단어 순서 평가 모델을 준비 중입니다. 잠시 후 다시 시도해 주세요."})
             return
-        sequence = WordSequence(target) if word_sequence_model is not None else None
+        sequence = RepeatedWordSequence(target) if word_sequence_model is not None else None
         if sequence:
             model = word_sequence_model
         predict = getattr(model, "predict_landmarks", None) if input_mode == "landmarks" else model.predict
@@ -183,11 +183,13 @@ async def evaluate(ws: WebSocket):
                                 model_mode="unit5-experimental-v1" if sentence_session else model.mode,
                                 input_mode=input_mode, fps=8, window=min_frames, stride=stride,
                                 sequence_words=list(SEQUENCES[target]) if sequence else [],
+                                repetition_required=3 if sequence else None,
+                                max_seconds=90 if sequence else MAX_SECONDS,
                                 server_revision=os.getenv("RAILWAY_GIT_COMMIT_SHA", "local")))
         while True:
             event = await receive()
             elapsed = time.monotonic() - began
-            if elapsed > (20 if isinstance(judge, CumulativeEvaluator) else MAX_SECONDS):
+            if elapsed > (90 if sequence else 20 if isinstance(judge, CumulativeEvaluator) else MAX_SECONDS):
                 if len(frames) >= min_frames and count > last_inferred:
                     latest = await infer()
                 if isinstance(judge, CumulativeEvaluator):
@@ -236,6 +238,16 @@ async def evaluate(ws: WebSocket):
                 if data is None:
                     raise ValueError("JPEG binary required")
                 frame = await asyncio.to_thread(decode_frame, data)
+            if sequence and (sequence.waiting_for_reset or sequence.needs_raise):
+                sequence.observe_frame(frame)
+                frames.clear()
+                count += 1
+                metrics.receive_frame()
+                latest = sequence.progress()
+                await ws.send_json(dict(type="prediction", attempt_id=attempt_id,
+                                        target_id=target, frame_count=count, model_mode=model.mode, **latest))
+                await ws.send_json(dict(type="ack", frame_count=count, metrics=metrics.snapshot()))
+                continue
             if isinstance(judge, CumulativeEvaluator) and not judge.armed:
                 judge.observe_frame(frame)
                 frames.clear()

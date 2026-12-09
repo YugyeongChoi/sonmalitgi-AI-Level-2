@@ -64,3 +64,91 @@ class WordSequence:
         if result["result"] != "CAPTURE_ERROR":
             result.update(result="RETRY", feedback=f"‘{expected}’를 표현해 주세요.")
         return result
+
+
+class RepeatedWordSequence(WordSequence):
+    """Each word needs three separate performances, with a visible rest between them.
+
+    Three overlapping model confirmations establish ONE performance. Holding a
+    matching pose, dropping detections, or sending repeated messages cannot rearm.
+    """
+    def __init__(self, target):
+        super().__init__(target)
+        self.success_count = 0
+        self.success_required = 3
+        self.waiting_for_reset = False
+        self.rest_since = None
+        self.rest_last = None
+        self.required_hands = ()
+        self.last_prediction = None
+        self.finished = False
+        self.needs_raise = False
+
+    def progress(self):
+        return dict(result='PASS' if self.finished else 'RETRY',
+                    predicted_id=self.target if self.finished else getattr(self.last_prediction, 'predicted_id', None),
+                    confidence=getattr(self.last_prediction, 'confidence', 0),
+                    count_mode='performances', evaluation_policy='advanced-three-per-word-v1', success_count=self.success_count,
+                    success_required=self.success_required,
+                    repetition_target=self.second if self.stage else self.first,
+                    waiting_for_reset=self.waiting_for_reset,
+                    recognized_words=[self.first, self.second] if self.finished else [self.first] if self.stage else [],
+                    feedback='손이 보이도록 화면 아래쪽으로 잠시 내려 주세요.' if self.waiting_for_reset else '')
+
+    def observe_frame(self, frame):
+        if self.needs_raise:
+            hands = [frame.get(key, []) for key in self.required_hands]
+            if hands and all(len(p) == 21 for p in hands) and any(p[0]['y'] < .72 for p in hands):
+                self.needs_raise = False
+                return True
+            return False
+        if not self.waiting_for_reset:
+            return False
+        import math
+        timestamp = frame.get('timestamp_ms')
+        visible_rest = bool(self.required_hands)
+        for key in self.required_hands:
+            points = frame.get(key, [])
+            visible_rest = visible_rest and len(points) == 21 and points[0]['y'] >= .8
+        if (not visible_rest or not isinstance(timestamp, (int, float))
+                or not math.isfinite(timestamp)):
+            self.rest_since = self.rest_last = None
+            return False
+        if self.rest_last is None or not 0 < timestamp - self.rest_last <= 300:
+            self.rest_since = timestamp
+        self.rest_last = timestamp
+        if timestamp - self.rest_since < 600:
+            return False
+        self.waiting_for_reset = False
+        self.needs_raise = True
+        self.rest_since = self.rest_last = None
+        self.judge.history.clear()
+        return True
+
+    def update(self, prediction, frames):
+        self.last_prediction = prediction
+        if self.waiting_for_reset or self.needs_raise or self.finished:
+            return self.progress()
+        stage = self.stage
+        hands = tuple(k for k in ('left_hand', 'right_hand')
+                      if frames and len(frames[-1].get(k, [])) == 21)
+        result = super().update(prediction, frames)
+        confirmed = self.stage != stage or result['result'] == 'PASS'
+        if confirmed:
+            self.success_count += 1
+            frames.clear()  # no samples from the accepted performance are reused
+            if self.success_count < self.success_required:
+                self.stage = stage
+                self.judge = self._judge(self.second if stage else self.first)
+                self.required_hands = hands
+                self.waiting_for_reset = True
+                self.rest_since = self.rest_last = None
+            elif stage == 0:
+                self.success_count = 0
+                self.judge = self._judge(self.second)
+            else:
+                self.finished = True
+        progress = self.progress()
+        # Stable confirmations are internal and never displayed as repetitions.
+        progress['feedback'] = progress['feedback'] or result.get('feedback', '')
+        return progress

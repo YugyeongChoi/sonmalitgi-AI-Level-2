@@ -207,8 +207,16 @@ async def evaluate(ws: WebSocket):
                 if not isinstance(message, dict):
                     raise ValueError("Object required")
             if message is not None and message.get("type") == "next_repetition":
+                if sequence:
+                    if sequence.prepare_next():
+                        frames.clear()
+                        word_frame_count = 0
+                    latest = sequence.progress()
+                    await ws.send_json(dict(type="repetition_ready", attempt_id=attempt_id,
+                                            target_id=target, model_mode=model.mode, **latest))
+                    continue
                 if not isinstance(judge, CumulativeEvaluator):
-                    raise ValueError("Repetition reset is only available for intermediate practice")
+                    raise ValueError("Repetition reset is only available for repeated practice")
                 if judge.prepare_next():
                     frames.clear()
                     word_frame_count = 0

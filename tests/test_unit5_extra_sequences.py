@@ -78,7 +78,7 @@ def test_websocket_routes_to_extra_word_model(target,words):
       for _ in range(16):send(.5)
       assert last['success_count']==repetition+1 and app.state.unit5_extra_words.calls==calls
       for _ in range(6):send(.9)
-      assert not last['waiting_for_reset']
+      assert last['waiting_for_reset']  # still waiting for the hand to rise
       # Staying in the resting pose does not count either.
       for _ in range(8):send(.9)
       assert app.state.unit5_extra_words.calls==calls

@@ -67,7 +67,7 @@ class WordSequence:
 
 
 class RepeatedWordSequence(WordSequence):
-    """Each word needs three separate performances, with a visible rest between them.
+    """Each word needs three separate attempts, separated by rest or explicit restart.
 
     Three overlapping model confirmations establish ONE performance. Holding a
     matching pose, dropping detections, or sending repeated messages cannot rearm.
@@ -83,22 +83,33 @@ class RepeatedWordSequence(WordSequence):
         self.last_prediction = None
         self.finished = False
         self.needs_raise = False
+        self.accepted_wrists = {}
+
+    def prepare_next(self):
+        """Explicit new attempt, like intermediate practice; never awards a count."""
+        if not self.waiting_for_reset and not self.needs_raise:
+            return False
+        self.waiting_for_reset = self.needs_raise = False
+        self.rest_since = self.rest_last = None
+        self.judge.history.clear()
+        return True
 
     def progress(self):
         return dict(result='PASS' if self.finished else 'RETRY',
                     predicted_id=self.target if self.finished else getattr(self.last_prediction, 'predicted_id', None),
                     confidence=getattr(self.last_prediction, 'confidence', 0),
-                    count_mode='performances', evaluation_policy='advanced-three-per-word-v1', success_count=self.success_count,
+                    count_mode='performances', evaluation_policy='advanced-three-per-word-v2', success_count=self.success_count,
                     success_required=self.success_required,
                     repetition_target=self.second if self.stage else self.first,
-                    waiting_for_reset=self.waiting_for_reset,
+                    waiting_for_reset=self.waiting_for_reset or self.needs_raise,
+                    preparation_stage="raise" if self.needs_raise else "lower" if self.waiting_for_reset else None,
                     recognized_words=[self.first, self.second] if self.finished else [self.first] if self.stage else [],
-                    feedback='손이 보이도록 화면 아래쪽으로 잠시 내려 주세요.' if self.waiting_for_reset else '')
+                    feedback='손을 잠시 내리거나 ‘다음 동작 시작’을 눌러 주세요.' if self.waiting_for_reset else '')
 
     def observe_frame(self, frame):
         if self.needs_raise:
             hands = [frame.get(key, []) for key in self.required_hands]
-            if hands and all(len(p) == 21 for p in hands) and any(p[0]['y'] < .72 for p in hands):
+            if hands and all(len(p) == 21 for p in hands) and any(p[0]['y'] <= self.accepted_wrists.get(key, .68) + .04 for key, p in zip(self.required_hands, hands)):
                 self.needs_raise = False
                 return True
             return False
@@ -109,15 +120,15 @@ class RepeatedWordSequence(WordSequence):
         visible_rest = bool(self.required_hands)
         for key in self.required_hands:
             points = frame.get(key, [])
-            visible_rest = visible_rest and len(points) == 21 and points[0]['y'] >= .8
+            visible_rest = visible_rest and len(points) == 21 and points[0]['y'] >= self.accepted_wrists.get(key, .7) + .10
         if (not visible_rest or not isinstance(timestamp, (int, float))
                 or not math.isfinite(timestamp)):
             self.rest_since = self.rest_last = None
             return False
-        if self.rest_last is None or not 0 < timestamp - self.rest_last <= 300:
+        if self.rest_last is None or not 0 < timestamp - self.rest_last <= 750:
             self.rest_since = timestamp
         self.rest_last = timestamp
-        if timestamp - self.rest_since < 600:
+        if timestamp - self.rest_since < 350:
             return False
         self.waiting_for_reset = False
         self.needs_raise = True
@@ -132,6 +143,8 @@ class RepeatedWordSequence(WordSequence):
         stage = self.stage
         hands = tuple(k for k in ('left_hand', 'right_hand')
                       if frames and len(frames[-1].get(k, [])) == 21)
+        from statistics import median
+        wrists = {key: median(f[key][0]['y'] for f in frames if len(f.get(key, [])) == 21) for key in hands}
         result = super().update(prediction, frames)
         confirmed = self.stage != stage or result['result'] == 'PASS'
         if confirmed:
@@ -141,6 +154,7 @@ class RepeatedWordSequence(WordSequence):
                 self.stage = stage
                 self.judge = self._judge(self.second if stage else self.first)
                 self.required_hands = hands
+                self.accepted_wrists = wrists
                 self.waiting_for_reset = True
                 self.rest_since = self.rest_last = None
             elif stage == 0:

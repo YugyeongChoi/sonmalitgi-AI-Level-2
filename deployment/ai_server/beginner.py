@@ -2,6 +2,8 @@
 import asyncio
 from collections import deque
 import json
+import math
+from beginner_v4.feedback_engine import THUMB_INDEX_MAX
 import os
 import time
 from uuid import UUID
@@ -12,6 +14,27 @@ from .model import Prediction
 
 BEGINNER_THRESHOLD = .85
 BEGINNER_STABLE_COUNT = 3
+
+def number_ten_contact(frames):
+    """Use the same palm-normalized tip distance as number-10 feedback.
+
+    Three fresh visible frames are needed; an old closed pose cannot authorize
+    a new frame where the fingertips have separated.
+    """
+    if len(frames) < 3:
+        return False
+    for frame in list(frames)[-3:]:
+        hand = frame.get('right_hand', [])
+        if len(hand) != 21:
+            return False
+        points = [[hand[i][k] for k in ('x', 'y', 'z')] for i in (0, 9, 4, 8)]
+        if not all(math.isfinite(v) for point in points for v in point):
+            return False
+        palm = math.dist(points[0], points[1])
+        if palm <= 1e-6 or math.dist(points[2], points[3]) / palm > THUMB_INDEX_MAX:
+            return False
+    return True
+
 
 async def evaluate_beginner(ws, app, origins):
     if ws.headers.get('origin') not in origins:
@@ -31,7 +54,7 @@ async def evaluate_beginner(ws, app, origins):
         frames=deque(maxlen=48)
         count=0; timestamp=-1; began=time.monotonic()
         latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,feedback='오른손 전체가 보이도록 숫자를 표현해 주세요.')
-        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,feedback_policy='seven-flexion-v1' if target=='FS0807' else 'v4',confidence_threshold=threshold,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
+        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,contact_required=target=='FS0810',feedback_policy='ten-contact-v1' if target=='FS0810' else 'seven-flexion-v1' if target=='FS0807' else 'v4',confidence_threshold=threshold,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
         while True:
             raw=await asyncio.wait_for(ws.receive_text(),10)
             if len(raw.encode())>150000: raise ValueError('too large')
@@ -48,10 +71,18 @@ async def evaluate_beginner(ws, app, origins):
                             feedback='오른손 전체가 카메라에 보이도록 해 주세요.',posture=None)
                 await ws.send_json(dict(type='prediction',attempt_id=attempt_id,target_id=target,model_mode=model.mode,**latest))
             frames.append(frame); count+=1
+            contact_ok = target != 'FS0810' or number_ten_contact(frames)
+            if not contact_ok:
+                judge.history.clear()
             if len(frames)>=8 and count%2==0:
                 async with app.state.model_lock:
                     predicted,confidence,capture,posture=await asyncio.to_thread(model.analyze,list(frames),target)
                 latest=judge.update(Prediction(predicted,confidence,capture))
+                if target == 'FS0810' and capture and not contact_ok:
+                    judge.history.clear()
+                    message = '엄지와 검지의 끝을 붙여 주세요.'
+                    latest.update(result='RETRY',stable_count=0,feedback=message)
+                    posture = dict(posture or {},status='correction_needed',feedback=[message])
                 latest['posture']=posture
                 await ws.send_json(dict(type='prediction',attempt_id=attempt_id,target_id=target,model_mode=model.mode,**latest))
                 if latest['result']=='PASS':

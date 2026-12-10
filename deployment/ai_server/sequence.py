@@ -24,7 +24,7 @@ class WordSequence:
 
     @staticmethod
     def _judge(word):
-        return Evaluator(word, threshold=.9, stable=3, require_calibrated=False)
+        return Evaluator(word, threshold=.85, stable=3, require_calibrated=False)
 
     @property
     def window(self):
@@ -65,104 +65,3 @@ class WordSequence:
             result.update(result="RETRY", feedback=f"‘{expected}’를 표현해 주세요.")
         return result
 
-
-class RepeatedWordSequence(WordSequence):
-    """Each word needs three separate attempts, separated by rest or explicit restart.
-
-    Three overlapping model confirmations establish ONE performance. Holding a
-    matching pose, dropping detections, or sending repeated messages cannot rearm.
-    """
-    def __init__(self, target):
-        super().__init__(target)
-        self.success_count = 0
-        self.success_required = 3
-        self.waiting_for_reset = False
-        self.rest_since = None
-        self.rest_last = None
-        self.required_hands = ()
-        self.last_prediction = None
-        self.finished = False
-        self.needs_raise = False
-        self.accepted_wrists = {}
-
-    def prepare_next(self):
-        """Explicit new attempt, like intermediate practice; never awards a count."""
-        if not self.waiting_for_reset and not self.needs_raise:
-            return False
-        self.waiting_for_reset = self.needs_raise = False
-        self.rest_since = self.rest_last = None
-        self.judge.history.clear()
-        return True
-
-    def progress(self):
-        return dict(result='PASS' if self.finished else 'RETRY',
-                    predicted_id=self.target if self.finished else getattr(self.last_prediction, 'predicted_id', None),
-                    confidence=getattr(self.last_prediction, 'confidence', 0),
-                    count_mode='performances', evaluation_policy='advanced-three-per-word-v2', success_count=self.success_count,
-                    success_required=self.success_required,
-                    repetition_target=self.second if self.stage else self.first,
-                    waiting_for_reset=self.waiting_for_reset or self.needs_raise,
-                    preparation_stage="raise" if self.needs_raise else "lower" if self.waiting_for_reset else None,
-                    recognized_words=[self.first, self.second] if self.finished else [self.first] if self.stage else [],
-                    feedback='손을 잠시 내리거나 ‘다음 동작 시작’을 눌러 주세요.' if self.waiting_for_reset else '')
-
-    def observe_frame(self, frame):
-        if self.needs_raise:
-            hands = [frame.get(key, []) for key in self.required_hands]
-            if hands and all(len(p) == 21 for p in hands) and any(p[0]['y'] <= self.accepted_wrists.get(key, .68) + .04 for key, p in zip(self.required_hands, hands)):
-                self.needs_raise = False
-                return True
-            return False
-        if not self.waiting_for_reset:
-            return False
-        import math
-        timestamp = frame.get('timestamp_ms')
-        visible_rest = bool(self.required_hands)
-        for key in self.required_hands:
-            points = frame.get(key, [])
-            visible_rest = visible_rest and len(points) == 21 and points[0]['y'] >= self.accepted_wrists.get(key, .7) + .10
-        if (not visible_rest or not isinstance(timestamp, (int, float))
-                or not math.isfinite(timestamp)):
-            self.rest_since = self.rest_last = None
-            return False
-        if self.rest_last is None or not 0 < timestamp - self.rest_last <= 750:
-            self.rest_since = timestamp
-        self.rest_last = timestamp
-        if timestamp - self.rest_since < 350:
-            return False
-        self.waiting_for_reset = False
-        self.needs_raise = True
-        self.rest_since = self.rest_last = None
-        self.judge.history.clear()
-        return True
-
-    def update(self, prediction, frames):
-        self.last_prediction = prediction
-        if self.waiting_for_reset or self.needs_raise or self.finished:
-            return self.progress()
-        stage = self.stage
-        hands = tuple(k for k in ('left_hand', 'right_hand')
-                      if frames and len(frames[-1].get(k, [])) == 21)
-        from statistics import median
-        wrists = {key: median(f[key][0]['y'] for f in frames if len(f.get(key, [])) == 21) for key in hands}
-        result = super().update(prediction, frames)
-        confirmed = self.stage != stage or result['result'] == 'PASS'
-        if confirmed:
-            self.success_count += 1
-            frames.clear()  # no samples from the accepted performance are reused
-            if self.success_count < self.success_required:
-                self.stage = stage
-                self.judge = self._judge(self.second if stage else self.first)
-                self.required_hands = hands
-                self.accepted_wrists = wrists
-                self.waiting_for_reset = True
-                self.rest_since = self.rest_last = None
-            elif stage == 0:
-                self.success_count = 0
-                self.judge = self._judge(self.second)
-            else:
-                self.finished = True
-        progress = self.progress()
-        # Stable confirmations are internal and never displayed as repetitions.
-        progress['feedback'] = progress['feedback'] or result.get('feedback', '')
-        return progress

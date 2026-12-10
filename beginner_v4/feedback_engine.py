@@ -25,6 +25,8 @@ CLASS_1_INDEX_MIN = 174.0
 THUMB_INDEX_MAX = 0.220
 
 MIN_FLEXED_UPPER = 140.0
+# 7의 약지·새끼손가락은 부분적으로 펴진 상태도 교정한다.
+CLASS_7_FLEXED_UPPER = 110.0
 
 FINGER_NAMES = {
     "index_angle": "검지 손가락",
@@ -141,6 +143,9 @@ class FeedbackEngine:
                         rule["max"] + ANGLE_MARGIN,
                     ),
                 )
+
+                if target == 7 and name in ("ring_angle", "pinky_angle"):
+                    upper = CLASS_7_FLEXED_UPPER
 
                 checked_features += 1
 

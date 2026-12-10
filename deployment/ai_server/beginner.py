@@ -33,7 +33,7 @@ async def evaluate_beginner(ws, app, origins):
         frames=deque(maxlen=48)
         count=0; timestamp=-1; began=time.monotonic()
         latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,feedback='오른손 전체가 보이도록 숫자를 표현해 주세요.')
-        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,confidence_threshold=threshold,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
+        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,feedback_policy='seven-flexion-v1' if target=='FS0807' else 'v4',confidence_threshold=threshold,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
         while True:
             raw=await asyncio.wait_for(ws.receive_text(),10)
             if len(raw.encode())>150000: raise ValueError('too large')

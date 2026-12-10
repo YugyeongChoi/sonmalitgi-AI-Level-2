@@ -12,6 +12,8 @@ from .model import Prediction
 
 BEGINNER_THRESHOLD = .85
 BEGINNER_STABLE_COUNT = 3
+# 숫자 7은 정답 분류 시 더 낮은 점수도 연습 판정에 반영한다.
+BEGINNER_TARGET_THRESHOLDS = {"FS0807": .75}
 
 async def evaluate_beginner(ws, app, origins):
     if ws.headers.get('origin') not in origins:
@@ -26,11 +28,12 @@ async def evaluate_beginner(ws, app, origins):
         target=config['target_id']
         if model is None or target not in model.supported_ids:
             await ws.send_json({'type':'error','code':'UNSUPPORTED_TARGET','message':'초급 모델은 숫자 1~12를 지원합니다. 인원 수 표현은 지원하지 않습니다.'}); return
-        judge=Evaluator(target,threshold=BEGINNER_THRESHOLD,stable=BEGINNER_STABLE_COUNT,require_calibrated=False)
+        threshold=BEGINNER_TARGET_THRESHOLDS.get(target,BEGINNER_THRESHOLD)
+        judge=Evaluator(target,threshold=threshold,stable=BEGINNER_STABLE_COUNT,require_calibrated=False)
         frames=deque(maxlen=48)
         count=0; timestamp=-1; began=time.monotonic()
         latest=dict(result='CAPTURE_ERROR',predicted_id=None,confidence=0,feedback='오른손 전체가 보이도록 숫자를 표현해 주세요.')
-        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,confidence_threshold=BEGINNER_THRESHOLD,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
+        await ws.send_json(dict(type='ready',attempt_id=attempt_id,model_mode=model.mode,input_mode='landmarks',fps=8,window=8,stride=2,confidence_threshold=threshold,stable_required=BEGINNER_STABLE_COUNT,server_revision=os.getenv('RAILWAY_GIT_COMMIT_SHA','local')))
         while True:
             raw=await asyncio.wait_for(ws.receive_text(),10)
             if len(raw.encode())>150000: raise ValueError('too large')

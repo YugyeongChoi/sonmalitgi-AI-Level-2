@@ -54,10 +54,11 @@ def test_beginner_ws_requires_mirror_and_reports_feedback(monkeypatch):
 
 import pytest
 
-@pytest.mark.parametrize('score,predicted,passes',[
-    (.85,IDS[0],True),(.849,IDS[0],False),(.8,IDS[0],False),(.99,IDS[1],False),
+@pytest.mark.parametrize('target,score,predicted,passes',[
+    (IDS[0],.85,IDS[0],True),(IDS[0],.849,IDS[0],False),(IDS[0],.8,IDS[0],False),(IDS[0],.99,IDS[1],False),
+    ('FS0807',.75,'FS0807',True),('FS0807',.8,'FS0807',True),('FS0807',.749,'FS0807',False),('FS0807',.99,'FS0808',False),
 ])
-def test_beginner_threshold_and_target_over_websocket(monkeypatch,score,predicted,passes):
+def test_beginner_threshold_and_target_over_websocket(monkeypatch,target,score,predicted,passes):
     from fastapi.testclient import TestClient
     from ai_server.main import app
     class FakeModel:
@@ -68,9 +69,9 @@ def test_beginner_threshold_and_target_over_websocket(monkeypatch,score,predicte
     with TestClient(app) as client:
         app.state.beginner_model=FakeModel()
         with client.websocket_connect('/ws/v1/beginner/evaluate',headers={'origin':'http://localhost:5173'}) as ws:
-            ws.send_json(dict(type='start',input_mode='landmarks',attempt_id=str(uuid.uuid4()),target_id=IDS[0]))
+            ws.send_json(dict(type='start',input_mode='landmarks',attempt_id=str(uuid.uuid4()),target_id=target))
             ready=ws.receive_json()
-            assert ready['confidence_threshold']==.85 and ready['stable_required']==3
+            assert ready['confidence_threshold']==(.75 if target=='FS0807' else .85) and ready['stable_required']==3
             counts=[]
             for i in range(1,13):
                 ws.send_json(frame(i))

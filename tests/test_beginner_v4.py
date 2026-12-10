@@ -56,7 +56,7 @@ import pytest
 
 @pytest.mark.parametrize('target,score,predicted,passes',[
     (IDS[0],.85,IDS[0],True),(IDS[0],.849,IDS[0],False),(IDS[0],.8,IDS[0],False),(IDS[0],.99,IDS[1],False),
-    ('FS0807',.75,'FS0807',True),('FS0807',.8,'FS0807',True),('FS0807',.749,'FS0807',False),('FS0807',.99,'FS0808',False),
+    ('FS0807',.75,'FS0807',False),('FS0807',.8,'FS0807',False),('FS0807',.85,'FS0807',True),('FS0807',.749,'FS0807',False),('FS0807',.99,'FS0808',False),
 ])
 def test_beginner_threshold_and_target_over_websocket(monkeypatch,target,score,predicted,passes):
     from fastapi.testclient import TestClient
@@ -71,7 +71,7 @@ def test_beginner_threshold_and_target_over_websocket(monkeypatch,target,score,p
         with client.websocket_connect('/ws/v1/beginner/evaluate',headers={'origin':'http://localhost:5173'}) as ws:
             ws.send_json(dict(type='start',input_mode='landmarks',attempt_id=str(uuid.uuid4()),target_id=target))
             ready=ws.receive_json()
-            assert ready['confidence_threshold']==(.75 if target=='FS0807' else .85) and ready['stable_required']==3
+            assert ready['confidence_threshold']==.85 and ready['stable_required']==3
             counts=[]
             for i in range(1,13):
                 ws.send_json(frame(i))

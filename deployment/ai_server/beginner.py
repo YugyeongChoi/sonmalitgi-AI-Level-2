@@ -12,8 +12,6 @@ from .model import Prediction
 
 BEGINNER_THRESHOLD = .85
 BEGINNER_STABLE_COUNT = 3
-# 숫자 7은 정답 분류 시 더 낮은 점수도 연습 판정에 반영한다.
-BEGINNER_TARGET_THRESHOLDS = {"FS0807": .75}
 
 async def evaluate_beginner(ws, app, origins):
     if ws.headers.get('origin') not in origins:
@@ -28,7 +26,7 @@ async def evaluate_beginner(ws, app, origins):
         target=config['target_id']
         if model is None or target not in model.supported_ids:
             await ws.send_json({'type':'error','code':'UNSUPPORTED_TARGET','message':'초급 모델은 숫자 1~12를 지원합니다. 인원 수 표현은 지원하지 않습니다.'}); return
-        threshold=BEGINNER_TARGET_THRESHOLDS.get(target,BEGINNER_THRESHOLD)
+        threshold=BEGINNER_THRESHOLD
         judge=Evaluator(target,threshold=threshold,stable=BEGINNER_STABLE_COUNT,require_calibrated=False)
         frames=deque(maxlen=48)
         count=0; timestamp=-1; began=time.monotonic()

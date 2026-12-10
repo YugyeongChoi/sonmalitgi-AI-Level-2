@@ -46,15 +46,15 @@ def test_websocket_routes_to_extra_word_model(target,words):
   mode='test';supported_ids=sorted({w for pair in EXTRA_SEQUENCES.values() for w in pair})
   calls=0
   def predict_landmarks(self,frames):
-   self.calls+=1;return Prediction(words[0] if self.calls<=3 else words[1],.999,True)
+   self.calls+=1;return Prediction(words[((self.calls-1)//3)%2],.999,True)
  with TestClient(app) as client:
   app.state.unit5_model=Sentence();app.state.unit5_extra_words=Words()
   with client.websocket_connect('/ws/v1/word/evaluate',headers={'origin':'http://localhost:5173'}) as ws:
    ws.send_json(dict(type='start',attempt_id=str(uuid4()),target_id=target,input_mode='landmarks'))
    ready=ws.receive_json();assert ready['sequence_words']==list(words)
-   assert ready['repetition_required'] is None and ready['evaluation_policy']=='advanced-auto-confirm-v1'
+   assert ready['repetition_required']==3 and ready['evaluation_policy']=='advanced-three-sentences-v1' and ready['max_seconds']==90
    last=None
-   for i in range(1,40):
+   for i in range(1,140):
     ws.send_json(dict(type='landmarks',schema='mediapipe-hands-v1',timestamp_ms=i*125,image_width=640,image_height=480,left_hand=[],right_hand=[dict(x=.5,y=.5,z=0)]*21))
     r=ws.receive_json()
     if r['type']=='prediction':
@@ -63,7 +63,7 @@ def test_websocket_routes_to_extra_word_model(target,words):
       assert next_msg['type']=='final' and next_msg['recognized_words']==list(words);break
      assert next_msg['type']=='ack'
     else:assert r['type']=='ack'
-   assert last['result']=='PASS'
+   assert last['result']=='PASS' and last['sentence_count']==3
 
 @pytest.mark.parametrize('target,words',list(EXTRA_SEQUENCES.items()))
 def test_auto_policy_accepts_085_without_rest_or_restart(target,words):

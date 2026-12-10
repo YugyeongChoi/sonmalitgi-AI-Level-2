@@ -1,5 +1,5 @@
 from .metrics import AttemptMetrics
-from .sequence import SEQUENCES, WordSequence, sequence_model
+from .sequence import SEQUENCES, SentenceRepetitions, sequence_model
 import asyncio
 from collections import deque
 from contextlib import asynccontextmanager
@@ -122,7 +122,7 @@ async def evaluate(ws: WebSocket):
             await ws.send_json({"type": "error", "code": "MODEL_NOT_READY",
                                 "message": "단어 순서 평가 모델을 준비 중입니다. 잠시 후 다시 시도해 주세요."})
             return
-        sequence = WordSequence(target) if word_sequence_model is not None else None
+        sequence = SentenceRepetitions(target) if word_sequence_model is not None else None
         if sequence:
             model = word_sequence_model
         predict = getattr(model, "predict_landmarks", None) if input_mode == "landmarks" else model.predict
@@ -144,6 +144,8 @@ async def evaluate(ws: WebSocket):
                       feedback=("카메라가 켜진 뒤 문장을 끝까지 표현해 주세요. "
                                 f"촬영 프레임이 {min_frames}개 이상 필요합니다."
                                 if sentence_session else "분석할 프레임이 부족합니다."))
+        if sequence:
+            latest.update(sequence.progress())
         metrics = AttemptMetrics()
         last_inferred = 0
         async def infer():
@@ -183,14 +185,14 @@ async def evaluate(ws: WebSocket):
                                 model_mode="unit5-experimental-v1" if sentence_session else model.mode,
                                 input_mode=input_mode, fps=8, window=min_frames, stride=stride,
                                 sequence_words=list(SEQUENCES[target]) if sequence else [],
-                                repetition_required=None,
-                                evaluation_policy="advanced-auto-confirm-v1" if sequence else None,
-                                max_seconds=MAX_SECONDS,
+                                repetition_required=3 if sequence else None,
+                                evaluation_policy="advanced-three-sentences-v1" if sequence else None,
+                                max_seconds=90 if sequence else MAX_SECONDS,
                                 server_revision=os.getenv("RAILWAY_GIT_COMMIT_SHA", "local")))
         while True:
             event = await receive()
             elapsed = time.monotonic() - began
-            if elapsed > (20 if isinstance(judge, CumulativeEvaluator) else MAX_SECONDS):
+            if elapsed > (90 if sequence else 20 if isinstance(judge, CumulativeEvaluator) else MAX_SECONDS):
                 if len(frames) >= min_frames and count > last_inferred:
                     latest = await infer()
                 if isinstance(judge, CumulativeEvaluator):

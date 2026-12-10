@@ -65,3 +65,34 @@ class WordSequence:
             result.update(result="RETRY", feedback=f"‘{expected}’를 표현해 주세요.")
         return result
 
+
+
+class SentenceRepetitions(WordSequence):
+    """Count completed first-word/second-word sequences, not overlapping windows."""
+    required = 3
+
+    def __init__(self, target):
+        super().__init__(target)
+        self.completed = 0
+
+    def progress(self):
+        return dict(count_mode='sentences', stable_target=self.second if self.stage else self.first, sentence_count=self.completed,
+                    sentence_required=self.required)
+
+    def update(self, prediction, frames):
+        if self.completed >= self.required:
+            return dict(self.progress(), result='PASS', predicted_id=self.target,
+                        confidence=prediction.confidence, recognized_words=[self.first, self.second],
+                        stable_target=self.second, feedback='문장을 3번 완성했어요.')
+        result = super().update(prediction, frames)
+        if result['result'] == 'PASS':
+            self.completed += 1
+            if self.completed < self.required:
+                self.stage = 0
+                self.judge = self._judge(self.first)
+                frames.clear()  # require a fresh first-word segment for the next sentence
+                result.update(result='RETRY', predicted_id=prediction.predicted_id,
+                              recognized_words=[], stable_count=0,
+                              stable_target=self.first,
+                              feedback=f'문장을 {self.completed}번 완성했어요. 다시 ‘{self.first}’부터 표현해 주세요.')
+        return dict(result, **self.progress())
